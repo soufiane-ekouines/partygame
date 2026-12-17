@@ -10,10 +10,10 @@ The repository includes `vercel.json` for a static Vite deployment:
 - Output directory: `dist`
 - Node.js: 20 or newer
 
-Import the repository into Vercel and deploy it. No environment variables are required for the static Firebase client configuration in `firebase-applet-config.json`.
+Import the repository into Vercel and deploy it. This deploys the frontend only. Configure `VITE_API_BASE_URL` in the Vercel project settings to point to the backend's HTTPS origin, then redeploy. Optionally set `VITE_WS_URL` to the backend's `wss://.../ws` endpoint; otherwise it is derived from the API URL.
 
 ## Backend limitation
 
-The current multiplayer and license backend is implemented in `server.ts` as a long-running Express and WebSocket process with local file storage. It is not supported by a static Vercel deployment.
+The current multiplayer and license backend is implemented in `server.ts` as a long-running Express and WebSocket process with local file storage. It is not supported by a static Vercel deployment. Run it on a persistent Node.js host with WebSocket support and persistent storage.
 
-Before enabling multiplayer or license administration on Vercel, run the backend on a persistent Node.js host that supports WebSockets and persistent storage, or migrate its rooms and license data to Vercel-compatible external services such as Firebase/Firestore and a hosted WebSocket service.
+On the backend host, set `CORS_ALLOWED_ORIGINS` to the exact Vercel site origin (and any preview origins you use). Set `ADMIN_EMAIL` and a stable `LICENSE_HMAC_SECRET` on the backend as well. Without a configured backend, multiplayer and license API requests will show a configuration message instead of the JSON parsing error.

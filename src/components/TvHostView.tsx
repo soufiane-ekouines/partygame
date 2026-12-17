@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getOrCreateDeviceId } from '../lib/licenseClient';
+import { getWebSocketUrl } from '../lib/backend';
 import { soundFx } from '../lib/soundFx';
 import {
   GAME_CATALOG,
@@ -64,8 +65,13 @@ export function TvHostView({ license, initialGameId, onNavigate }: TvHostViewPro
     if (!license) return;
 
     let cancelled = false;
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(getWebSocketUrl());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Backend is not configured.');
+      return;
+    }
     wsRef.current = ws;
 
     const savedPin = sessionStorage.getItem('partyplay_host_pin');

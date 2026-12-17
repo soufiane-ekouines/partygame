@@ -15,6 +15,7 @@ import {
   Shield,
   Trash2,
 } from 'lucide-react';
+import { getApiUrl, readJsonResponse } from '../lib/backend';
 import {
   auth,
   db,
@@ -68,10 +69,14 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     setError(null);
     try {
       const token = await currentUser.getIdToken();
-      const res = await fetch('/api/admin/licenses', {
+      const res = await fetch(getApiUrl('/api/admin/licenses'), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = await res.json();
+      const data = await readJsonResponse<{
+        error?: string;
+        licenses: AdminLicenseRecord[];
+        history: ActivationHistoryEvent[];
+      }>(res);
       if (!res.ok) {
         throw new Error(data.error || 'Failed to load admin license records.');
       }
@@ -144,7 +149,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     setError(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/admin/licenses', {
+      const res = await fetch(getApiUrl('/api/admin/licenses'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -158,7 +163,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           customerLabel: genCustomerLabel,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonResponse<{ error?: string; created: AdminLicenseRecord[] }>(res);
       if (!res.ok) throw new Error(data.error || 'Could not generate license keys.');
 
       const created: AdminLicenseRecord[] = data.created || [];
@@ -185,7 +190,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     setError(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch(`/api/admin/licenses/${id}`, {
+      const res = await fetch(getApiUrl(`/api/admin/licenses/${id}`), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -193,7 +198,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         },
         body: JSON.stringify(updates),
       });
-      const data = await res.json();
+      const data = await readJsonResponse<{ error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Could not update license.');
       await fetchAdminData(user);
     } catch (err) {
@@ -206,11 +211,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     setError(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch(`/api/admin/licenses/${id}`, {
+      const res = await fetch(getApiUrl(`/api/admin/licenses/${id}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = await res.json();
+      const data = await readJsonResponse<{ error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Could not delete license.');
       await fetchAdminData(user);
     } catch (err) {

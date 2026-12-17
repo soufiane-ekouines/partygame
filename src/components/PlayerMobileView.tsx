@@ -7,6 +7,7 @@ import {
   Smartphone,
   Trophy,
 } from 'lucide-react';
+import { getWebSocketUrl } from '../lib/backend';
 import {
   AVATAR_OPTIONS,
   GAME_CATALOG,
@@ -54,8 +55,14 @@ export function PlayerMobileView({ initialPin = '', onNavigate }: PlayerMobileVi
     setConnecting(true);
     setError(null);
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(getWebSocketUrl());
+    } catch (err) {
+      setConnecting(false);
+      setError(err instanceof Error ? err.message : 'Backend is not configured.');
+      return;
+    }
     wsRef.current = ws;
 
     ws.onopen = () => {

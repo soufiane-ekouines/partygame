@@ -1,4 +1,5 @@
 import type { PublicLicenseInfo } from '../types/partyplay';
+import { getApiUrl, readJsonResponse } from './backend';
 
 const DEVICE_ID_KEY = 'partyplay_device_id';
 const LICENSE_STATE_KEY = 'partyplay_license_state';
@@ -55,7 +56,7 @@ export async function activateLicenseOnServer(params: {
   recoveryCode?: string;
 }): Promise<PublicLicenseInfo> {
   const deviceId = getOrCreateDeviceId();
-  const res = await fetch('/api/licenses/activate', {
+  const res = await fetch(getApiUrl('/api/licenses/activate'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -65,7 +66,7 @@ export async function activateLicenseOnServer(params: {
       recoveryCode: params.recoveryCode,
     }),
   });
-  const data = await res.json();
+  const data = await readJsonResponse<{ error?: string; license: PublicLicenseInfo }>(res);
   if (!res.ok) {
     throw new Error(data.error || 'Could not activate license code.');
   }
@@ -79,7 +80,7 @@ export async function recoverLicenseOnServer(params: {
   deviceLabel?: string;
 }): Promise<PublicLicenseInfo> {
   const deviceId = getOrCreateDeviceId();
-  const res = await fetch('/api/licenses/recover', {
+  const res = await fetch(getApiUrl('/api/licenses/recover'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -89,7 +90,7 @@ export async function recoverLicenseOnServer(params: {
       deviceLabel: params.deviceLabel || getDefaultDeviceLabel(),
     }),
   });
-  const data = await res.json();
+  const data = await readJsonResponse<{ error?: string; license: PublicLicenseInfo }>(res);
   if (!res.ok) {
     throw new Error(data.error || 'Could not recover installation.');
   }
@@ -103,7 +104,7 @@ export async function verifyStoredLicenseOnServer(): Promise<PublicLicenseInfo |
 
   const deviceId = getOrCreateDeviceId();
   try {
-    const res = await fetch('/api/licenses/verify', {
+    const res = await fetch(getApiUrl('/api/licenses/verify'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -112,14 +113,14 @@ export async function verifyStoredLicenseOnServer(): Promise<PublicLicenseInfo |
       }),
     });
     if (res.ok) {
-      const data = await res.json();
+      const data = await readJsonResponse<{ license: PublicLicenseInfo }>(res);
       saveStoredLicense(data.license);
       return data.license as PublicLicenseInfo;
     }
 
     // Attempt automatic silent re-verification using stored code + deviceId if server restarted
     if (stored.code) {
-      const reverify = await fetch('/api/licenses/activate', {
+      const reverify = await fetch(getApiUrl('/api/licenses/activate'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -130,7 +131,7 @@ export async function verifyStoredLicenseOnServer(): Promise<PublicLicenseInfo |
         }),
       });
       if (reverify.ok) {
-        const reData = await reverify.json();
+        const reData = await readJsonResponse<{ license: PublicLicenseInfo }>(reverify);
         saveStoredLicense(reData.license);
         return reData.license as PublicLicenseInfo;
       }
